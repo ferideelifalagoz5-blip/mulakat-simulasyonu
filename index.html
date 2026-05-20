@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mülakat Simülasyonu Pro</title>
+    <style>
+        :root {
+            --sidebar-bg: rgba(30, 41, 59, 0.8);
+            --primary-accent: #3b82f6;
+            --success: #22c55e;
+            --warning: #fbbf24;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --card-bg: rgba(30, 41, 59, 0.7);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-image: url('resim/bg.jpg'); /* Sadece senin görselin var */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* İnteraktif Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: var(--sidebar-bg);
+            backdrop-filter: blur(15px);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.5);
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: var(--primary-accent);
+            letter-spacing: 1px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 0.8rem 1rem;
+            text-align: left;
+            font-size: 1.05rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-btn:hover {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: var(--text-main);
+            transform: translateX(5px);
+        }
+
+        .nav-btn.active {
+            background-color: var(--primary-accent);
+            color: white;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+        }
+
+        .menu-divider {
+            margin: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .menu-subtitle {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding-left: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Ana İçerik Alanı */
+        .main-content {
+            flex: 1;
+            padding: 3rem;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .category-section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .category-section.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 2.2rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+        }
+
+        /* Soru Kartları */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .question-header {
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .question-header:hover { background-color: rgba(255, 255, 255, 0.05); }
+        .question-card.open .icon { transform: rotate(45deg); color: var(--primary-accent); }
+        .icon { transition: transform 0.3s ease; }
+
+        .answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, padding 0.4s ease;
+            padding: 0 1.5rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .question-card.open .answer {
+            max-height: 500px;
+            padding: 0 1.5rem 1.5rem 1.5rem;
+        }
+
+        /* TEST ALANI TASARIMI */
+        .test-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .test-question {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .test-option {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+
+        .test-option:hover { background-color: rgba(255,255,255,0.05); }
+        .test-option input { margin-right: 10px; transform: scale(1.2); }
+
+        .submit-btn {
+            background-color: var(--primary-accent);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            width: 100%;
+        }
+
+        .submit-btn:hover { background-color: #2563eb; transform: translateY(-2px); }
+
+        /* SONUÇ EKRANI TASARIMI */
+        .result-box {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 5px solid var(--primary-accent);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(15px);
+        }
+
+        .result-box.kolay { border-left-color: var(--success); }
+        .result-box.orta { border-left-color: var(--warning); }
+        .result-box.zor { border-left-color: var(--danger); }
+
+        .result-box h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .result-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            background: rgba(0,0,0,0.2);
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        .stat-item { text-align: center; }
+        .stat-item span { display: block; font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; }
+
+        .text-green { color: var(--success); }
+        .text-yellow { color: var(--warning); }
+        .text-red { color: var(--danger); }
+        .text-gray { color: var(--text-muted); }
+
+        .not-taken {
+            text-align: center;
+            color: var(--text-muted);
+            font-style: italic;
+            padding: 1rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- İnteraktif Navigasyon Menüsü -->
+    <div class="sidebar">
+        <h2>Simülasyon Pro</h2>
+        
+        <div class="menu-subtitle">Mülakat Soruları</div>
+        <button class="nav-btn active" onclick="showCategory('siber')">Siber Güvenlik</button>
+        <button class="nav-btn" onclick="showCategory('analist')">JavaScript</button>
+        <button class="nav-btn" onclick="showCategory('python')">Python</button>
+        <button class="nav-btn" onclick="showCategory('frontend')">HTML & CSS</button>
+        
+        <div class="menu-divider"></div>
+        
+        <div class="menu-subtitle">Teste Gir 🎯</div>
+        <button class="nav-btn" onclick="showCategory('test-kolay')">🟩 Kolay Seviye</button>
+        <button class="nav-btn" onclick="showCategory('test-orta')">🟨 Orta Seviye</button>
+        <button class="nav-btn" onclick="showCategory('test-zor')">🟥 Zor Seviye</button>
+        
+        <div class="menu-divider"></div>
+        
+        <button class="nav-btn" onclick="showCategory('sonuclarim')" style="border: 1px solid var(--primary-accent); text-align: center;">Sonuçlarım 📊</button>
+    </div>
+
+    <!-- Ana İçerik Alanı -->
+    <div class="main-content">
+        
+        <!-- SİBER GÜVENLİK KATEGORİSİ -->
+        <div id="siber" class="category-section active">
+            <h1 class="section-title">Siber Güvenlik Mülakat'ta En Çok Çıkan Soru</h1>
+            <div class="question-card" onclick="toggleAnswer(this)">
+                <div class="question-header">CIA Üçlüsü (CIA Triad) nedir? <span class="icon">+</span></div>
+                <div class="answer">Gizlilik (Confidentiality), Bütünlük (Integrity) ve Erişilebilirlik (Availability) prensiplerinden oluşur.</div>
+            </div>
+            <div class="question-card" onclick="toggleAnswer(this)">
+                <div class="question-header">SQL Injection (SQLi) nedir? <span class="icon">+</span></div>
+                <div class="answer">Kullanıcı girdilerinin doğrudan veritabanı sorgularına eklenmesiyle oluşan bir zafiyettir. "Prepared Statements" ile önlenir.</div>
+            </div>
+        </div>
+
+        <!-- İŞ ANALİSTİ KATEGORİSİ -->
+        <div id="analist" class="category-section">
+            <h1 class="section-title">JavaScript Mülakat'ta En Çok Çıkan Soru</h1>
+            <div class="question-card" onclick="toggleAnswer(this)">
+                <div class="question-header">Use Case ve User Story farkı nedir? <span class="icon">+</span></div>
+                <div class="answer">User Story kullanıcının gözünden hikayeyi anlatır, Use Case ise sistem etkileşimini içeren teknik belgedir.</div>
+            </div>
+        </div>
+
+        <!-- PYTHON KATEGORİSİ -->
+        <div id="python" class="category-section">
+            <h1 class="section-title">Python  Mülakat'ta En Çok Çıkan Soru</h1>
+            <div class="question-card" onclick="toggleAnswer(this)">
+                <div class="question-header">List ve Tuple farkı nedir? <span class="icon">+</span></div>
+                <div class="answer">Listeler değiştirilebilir (mutable) `[]` ile tanımlanır, Tuple'lar değiştirilemez (immutable) `()` ile tanımlanır.</div>
+            </div>
+        </div>
+
+        <!-- HTML & CSS KATEGORİSİ -->
+        <div id="frontend" class="category-section">
+            <h1 class="section-title">HTML & CSS Mülakat'ta En Çok Çıkan Soru</h1>
+            <div class="question-card" onclick="toggleAnswer(this)">
+                <div class="question-header">CSS Grid ve Flexbox farkı nedir? <span class="icon">+</span></div>
+                <div class="answer">Flexbox tek boyutlu (satır/sütun) hizalama yapar, Grid ise iki boyutlu (hem satır hem sütun) çalışır.</div>
+            </div>
+        </div>
+
+        <!-- ================= KOLAY TEST ================= -->
+        <div id="test-kolay" class="category-section">
+            <h1 class="section-title text-green">🟩 Kolay Seviye Test (10 Soru)</h1>
+            
+            <div class="test-card"><p class="test-question">1. Python'da ekrana yazı yazdırmak için hangi komut kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q1" value="wrong"> echo()</label>
+                <label class="test-option"><input type="radio" name="q1" value="correct"> print()</label>
+                <label class="test-option"><input type="radio" name="q1" value="wrong"> console.log()</label>
+            </div>
+            <div class="test-card"><p class="test-question">2. HTML'de en büyük başlık etiketi hangisidir?</p>
+                <label class="test-option"><input type="radio" name="q2" value="correct"> &lt;h1&gt;</label>
+                <label class="test-option"><input type="radio" name="q2" value="wrong"> &lt;head&gt;</label>
+                <label class="test-option"><input type="radio" name="q2" value="wrong"> &lt;h6&gt;</label>
+            </div>
+            <div class="test-card"><p class="test-question">3. Bilgi güvenliğinde "CIA" üçlüsünün açılımı nedir?</p>
+                <label class="test-option"><input type="radio" name="q3" value="wrong"> Computer, Internet, Access</label>
+                <label class="test-option"><input type="radio" name="q3" value="correct"> Confidentiality, Integrity, Availability</label>
+            </div>
+            <div class="test-card"><p class="test-question">4. İş analizinde projeden etkilenen veya projeyi etkileyen kişi/kurumlara ne ad verilir?</p>
+                <label class="test-option"><input type="radio" name="q4" value="correct"> Paydaş (Stakeholder)</label>
+                <label class="test-option"><input type="radio" name="q4" value="wrong"> Geliştirici (Developer)</label>
+            </div>
+            <div class="test-card"><p class="test-question">5. CSS'te metin rengini değiştirmek için hangi özellik kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q5" value="wrong"> text-color</label>
+                <label class="test-option"><input type="radio" name="q5" value="correct"> color</label>
+            </div>
+            <div class="test-card"><p class="test-question">6. Sistemi bozmayı veya veri çalmayı amaçlayan zararlı yazılımların genel adı nedir?</p>
+                <label class="test-option"><input type="radio" name="q6" value="correct"> Malware</label>
+                <label class="test-option"><input type="radio" name="q6" value="wrong"> Firewall</label>
+            </div>
+            <div class="test-card"><p class="test-question">7. Python'da liste (list) oluşturmak için hangi parantez kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q7" value="correct"> Köşeli Parantez []</label>
+                <label class="test-option"><input type="radio" name="q7" value="wrong"> Süslü Parantez {}</label>
+            </div>
+            <div class="test-card"><p class="test-question">8. Yazılımların kullanıcı ihtiyaçlarını karşılaması için tanımlanan şartlara ne ad verilir?</p>
+                <label class="test-option"><input type="radio" name="q8" value="correct"> Gereksinim (Requirement)</label>
+                <label class="test-option"><input type="radio" name="q8" value="wrong"> Test Senaryosu</label>
+            </div>
+            <div class="test-card"><p class="test-question">9. HTML'de resim eklemek için kullanılan etiket nedir?</p>
+                <label class="test-option"><input type="radio" name="q9" value="correct"> &lt;img&gt;</label>
+                <label class="test-option"><input type="radio" name="q9" value="wrong"> &lt;picture&gt;</label>
+            </div>
+            <div class="test-card"><p class="test-question">10. Siber güvenlikte Antivirüs yazılımlarının temel amacı nedir?</p>
+                <label class="test-option"><input type="radio" name="q10" value="correct"> Zararlı yazılımları tespit edip silmek</label>
+                <label class="test-option"><input type="radio" name="q10" value="wrong"> İnterneti hızlandırmak</label>
+            </div>
+            
+            <button class="submit-btn" onclick="testiBitir('kolay', 1, 10)">Kolay Testi Bitir</button>
+        </div>
+
+        <!-- ================= ORTA TEST ================= -->
+        <div id="test-orta" class="category-section">
+            <h1 class="section-title text-yellow">🟨 Orta Seviye Test (10 Soru)</h1>
+            
+            <div class="test-card"><p class="test-question">11. Python'da yeni bir fonksiyon tanımlamak için hangi anahtar kelime kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q11" value="correct"> def</label>
+                <label class="test-option"><input type="radio" name="q11" value="wrong"> function</label>
+            </div>
+            <div class="test-card"><p class="test-question">12. Siber güvenlikte "Phishing" (Oltalama) saldırısının temel amacı nedir?</p>
+                <label class="test-option"><input type="radio" name="q12" value="wrong"> Sunucuyu çökerterek erişime kapatmak</label>
+                <label class="test-option"><input type="radio" name="q12" value="correct"> Kullanıcıları kandırarak hassas bilgilerini çalmak</label>
+            </div>
+            <div class="test-card"><p class="test-question">13. İş Analizinde Agile (Çevik) metodolojinin en önemli özelliği nedir?</p>
+                <label class="test-option"><input type="radio" name="q13" value="correct"> Değişime açık ve iteratif (tekrarlı) olması</label>
+                <label class="test-option"><input type="radio" name="q13" value="wrong"> Sürecin en başında tüm planın sabitlenmesi</label>
+            </div>
+            <div class="test-card"><p class="test-question">14. CSS'te "margin" ve "padding" arasındaki fark nedir?</p>
+                <label class="test-option"><input type="radio" name="q14" value="correct"> Margin dış boşluk, padding iç boşluktur</label>
+                <label class="test-option"><input type="radio" name="q14" value="wrong"> Margin iç boşluk, padding dış boşluktur</label>
+            </div>
+            <div class="test-card"><p class="test-question">15. Siber güvenlikte "SQL Injection" zafiyetini önlemek için en etkili yöntem nedir?</p>
+                <label class="test-option"><input type="radio" name="q15" value="correct"> Prepared Statements (Hazırlanmış İfadeler) kullanmak</label>
+                <label class="test-option"><input type="radio" name="q15" value="wrong"> Veritabanını yedeğe almak</label>
+            </div>
+            <div class="test-card"><p class="test-question">16. Python'da değiştirilemez (immutable) veri yapısı hangisidir?</p>
+                <label class="test-option"><input type="radio" name="q16" value="correct"> Tuple</label>
+                <label class="test-option"><input type="radio" name="q16" value="wrong"> List</label>
+            </div>
+            <div class="test-card"><p class="test-question">17. HTML'de "Semantic" etiket kullanmanın faydası nedir?</p>
+                <label class="test-option"><input type="radio" name="q17" value="correct"> SEO'yu ve kodun okunabilirliğini iyileştirir</label>
+                <label class="test-option"><input type="radio" name="q17" value="wrong"> Sayfanın daha hızlı yüklenmesini sağlar</label>
+            </div>
+            <div class="test-card"><p class="test-question">18. İş analizinde bir sistemin nasıl kullanılacağını anlatan belge nedir?</p>
+                <label class="test-option"><input type="radio" name="q18" value="correct"> Use Case (Kullanım Durumu)</label>
+                <label class="test-option"><input type="radio" name="q18" value="wrong"> Wireframe</label>
+            </div>
+            <div class="test-card"><p class="test-question">19. Simetrik ve Asimetrik şifreleme arasındaki temel fark nedir?</p>
+                <label class="test-option"><input type="radio" name="q19" value="correct"> Simetrikte tek anahtar, asimetrikte iki anahtar (public/private) kullanılır</label>
+                <label class="test-option"><input type="radio" name="q19" value="wrong"> Simetrik sadece metinleri şifreler</label>
+            </div>
+            <div class="test-card"><p class="test-question">20. CSS Flexbox mimarisinde elemanları yatayda ortalamak için hangi kod kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q20" value="correct"> justify-content: center;</label>
+                <label class="test-option"><input type="radio" name="q20" value="wrong"> align-items: center;</label>
+            </div>
+            
+            <button class="submit-btn" onclick="testiBitir('orta', 11, 20)">Orta Testi Bitir</button>
+        </div>
+
+        <!-- ================= ZOR TEST ================= -->
+        <div id="test-zor" class="category-section">
+            <h1 class="section-title text-red">🟥 Zor Seviye Test (10 Soru)</h1>
+            
+            <div class="test-card"><p class="test-question">21. Python'da bir fonksiyonun kaynak kodunu değiştirmeden davranışını modifiye eden yapıya ne denir?</p>
+                <label class="test-option"><input type="radio" name="q21" value="correct"> Decorator</label>
+                <label class="test-option"><input type="radio" name="q21" value="wrong"> Generator</label>
+            </div>
+            <div class="test-card"><p class="test-question">22. Siber güvenlikte XSS (Cross-Site Scripting) zafiyeti temelde nasıl çalışır?</p>
+                <label class="test-option"><input type="radio" name="q22" value="correct"> Hedef kullanıcının tarayıcısında zararlı JS kodu çalıştırarak</label>
+                <label class="test-option"><input type="radio" name="q22" value="wrong"> Veritabanı tablolarını silerek</label>
+            </div>
+            <div class="test-card"><p class="test-question">23. UML diyagramlarında "Include" ve "Extend" ilişkisi arasındaki fark nedir?</p>
+                <label class="test-option"><input type="radio" name="q23" value="correct"> Include zorunlu alt adımları, Extend ise isteğe bağlı adımları belirtir</label>
+                <label class="test-option"><input type="radio" name="q23" value="wrong"> Include kullanıcıyı, Extend sistemi temsil eder</label>
+            </div>
+            <div class="test-card"><p class="test-question">24. CSS'te z-index özelliğinin çalışması için elemanın position değeri ne OLMAMALIDIR?</p>
+                <label class="test-option"><input type="radio" name="q24" value="correct"> static</label>
+                <label class="test-option"><input type="radio" name="q24" value="wrong"> absolute</label>
+            </div>
+            <div class="test-card"><p class="test-question">25. Python'daki GIL (Global Interpreter Lock) kavramının temel sınırlaması nedir?</p>
+                <label class="test-option"><input type="radio" name="q25" value="correct"> Aynı anda birden fazla thread'in (iş parçacığı) Python kodunu yürütmesini engellemesi</label>
+                <label class="test-option"><input type="radio" name="q25" value="wrong"> Yalnızca Linux'ta çalışabilmesi</label>
+            </div>
+            <div class="test-card"><p class="test-question">26. Yazılım satıcısının henüz bilmediği veya yama yayınlamadığı zafiyetlere ne denir?</p>
+                <label class="test-option"><input type="radio" name="q26" value="correct"> Zero-Day (Sıfır Gün) Zafiyeti</label>
+                <label class="test-option"><input type="radio" name="q26" value="wrong"> Backdoor (Arka kapı)</label>
+            </div>
+            <div class="test-card"><p class="test-question">27. HTML yapısında JavaScript ile etkileşime girilen doküman ağacına ne ad verilir?</p>
+                <label class="test-option"><input type="radio" name="q27" value="correct"> DOM (Document Object Model)</label>
+                <label class="test-option"><input type="radio" name="q27" value="wrong"> JSON</label>
+            </div>
+            <div class="test-card"><p class="test-question">28. İş Analizi mesleğinde küresel bir standart olan BABOK'un açılımı nedir?</p>
+                <label class="test-option"><input type="radio" name="q28" value="correct"> Business Analysis Body of Knowledge</label>
+                <label class="test-option"><input type="radio" name="q28" value="wrong"> Business Agile Basics of Knowledge</label>
+            </div>
+            <div class="test-card"><p class="test-question">29. CSS Grid'in Flexbox'a göre en temel mimari üstünlüğü nedir?</p>
+                <label class="test-option"><input type="radio" name="q29" value="correct"> İki boyutlu (hem satır hem sütun bazlı) layout kontrolü sağlaması</label>
+                <label class="test-option"><input type="radio" name="q29" value="wrong"> Daha hızlı render edilmesi</label>
+            </div>
+            <div class="test-card"><p class="test-question">30. Dijital imza oluştururken asimetrik şifreleme anahtarları nasıl kullanılır?</p>
+                <label class="test-option"><input type="radio" name="q30" value="correct"> Gönderici kendi Private Key'i ile imzalar, alıcı göndericinin Public Key'i ile doğrular</label>
+                <label class="test-option"><input type="radio" name="q30" value="wrong"> Alıcının Public Key'i ile şifrelenir</label>
+            </div>
+            
+            <button class="submit-btn" onclick="testiBitir('zor', 21, 30)">Zor Testi Bitir</button>
+        </div>
+
+        <!-- ================= SONUÇLARIM EKRANI ================= -->
+        <div id="sonuclarim" class="category-section">
+            <h1 class="section-title">Sonuçlarım 📊</h1>
+
+            <!-- Kolay Sonuç Kartı -->
+            <div class="result-box kolay">
+                <h2>🟩 Kolay Seviye <span id="durum-kolay" class="text-gray" style="font-size: 1rem;">Henüz Çözülmedi</span></h2>
+                <div id="stats-kolay" class="result-stats" style="display: none;">
+                    <div class="stat-item"><span class="text-green" id="kolay-dogru">0</span> Doğru</div>
+                    <div class="stat-item"><span class="text-red" id="kolay-yanlis">0</span> Yanlış</div>
+                    <div class="stat-item"><span class="text-gray" id="kolay-bos">0</span> Boş</div>
+                    <div class="stat-item" style="border-left: 1px solid rgba(255,255,255,0.2); padding-left: 20px;">
+                        <span id="kolay-yuzde" class="text-green">%0</span> Başarı
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orta Sonuç Kartı -->
+            <div class="result-box orta">
+                <h2>🟨 Orta Seviye <span id="durum-orta" class="text-gray" style="font-size: 1rem;">Henüz Çözülmedi</span></h2>
+                <div id="stats-orta" class="result-stats" style="display: none;">
+                    <div class="stat-item"><span class="text-green" id="orta-dogru">0</span> Doğru</div>
+                    <div class="stat-item"><span class="text-red" id="orta-yanlis">0</span> Yanlış</div>
+                    <div class="stat-item"><span class="text-gray" id="orta-bos">0</span> Boş</div>
+                    <div class="stat-item" style="border-left: 1px solid rgba(255,255,255,0.2); padding-left: 20px;">
+                        <span id="orta-yuzde" class="text-yellow">%0</span> Başarı
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zor Sonuç Kartı -->
+            <div class="result-box zor">
+                <h2>🟥 Zor Seviye <span id="durum-zor" class="text-gray" style="font-size: 1rem;">Henüz Çözülmedi</span></h2>
+                <div id="stats-zor" class="result-stats" style="display: none;">
+                    <div class="stat-item"><span class="text-green" id="zor-dogru">0</span> Doğru</div>
+                    <div class="stat-item"><span class="text-red" id="zor-yanlis">0</span> Yanlış</div>
+                    <div class="stat-item"><span class="text-gray" id="zor-bos">0</span> Boş</div>
+                    <div class="stat-item" style="border-left: 1px solid rgba(255,255,255,0.2); padding-left: 20px;">
+                        <span id="zor-yuzde" class="text-red">%0</span> Başarı
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        function showCategory(categoryId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.category-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(categoryId).classList.add('active');
+        }
+
+        function toggleAnswer(card) {
+            card.classList.toggle('open');
+        }
+
+        // Test Hesaplama Fonksiyonu
+        function testiBitir(seviye, baslangic, bitis) {
+            let dogru = 0;
+            let yanlis = 0;
+            let bos = 0;
+            let toplamSoru = bitis - baslangic + 1;
+
+            // Sadece o seviyenin sorularını kontrol et
+            for (let i = baslangic; i <= bitis; i++) {
+                let secilenSecenek = document.querySelector('input[name="q' + i + '"]:checked');
+                
+                if (secilenSecenek) {
+                    if (secilenSecenek.value === 'correct') {
+                        dogru++;
+                    } else {
+                        yanlis++;
+                    }
+                } else {
+                    bos++;
+                }
+            }
+
+            let yuzde = Math.round((dogru / toplamSoru) * 100);
+
+            // Sonuçlarım ekranındaki ilgili yerleri güncelle
+            document.getElementById(seviye + '-dogru').innerText = dogru;
+            document.getElementById(seviye + '-yanlis').innerText = yanlis;
+            document.getElementById(seviye + '-bos').innerText = bos;
+            
+            let yuzdeElement = document.getElementById(seviye + '-yuzde');
+            yuzdeElement.innerText = "%" + yuzde;
+
+            // Başarı durumuna göre renk ver
+            if(yuzde >= 70) {
+                yuzdeElement.className = "text-green";
+            } else if(yuzde >= 40) {
+                yuzdeElement.className = "text-yellow";
+            } else {
+                yuzdeElement.className = "text-red";
+            }
+
+            // Durum yazısını gizle, istatistikleri göster
+            document.getElementById('durum-' + seviye).style.display = 'none';
+            document.getElementById('stats-' + seviye).style.display = 'flex';
+
+            // Test bittikten sonra otomatik olarak "Sonuçlarım" sekmesine geç
+            showCategory('sonuclarim');
+            
+            // Sonuçlarım butonunu menüde aktif olarak işaretle
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector("button[onclick=\"showCategory('sonuclarim')\"]").classList.add('active');
+        }
+    </script>
+</body>
+</html>
